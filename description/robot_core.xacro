@@ -58,6 +58,10 @@
 
     </link>
 
+    <gazebo reference="chasis">
+        <material>Gazebo/White</material>
+    </gazebo>
+
     <!-- LEFT WHEEL LINK-->
 
     <joint name="left_wheel_joint" type="continuous">
@@ -88,6 +92,10 @@
         </xacro:inertial_cylinder>
 
     </link>
+
+     <gazebo reference="left_wheel">
+        <material>Gazebo/Blue</material>
+    </gazebo>
 
     <!-- RIGHT WHEEL LINK-->
 
@@ -120,6 +128,10 @@
 
     </link>
 
+     <gazebo reference="right_wheel">
+        <material>Gazebo/Blue</material>
+    </gazebo>
+
     <!-- CASTER WHEEL LINK-->
 
     <joint name="caster_wheel_joint" type="fixed">
@@ -149,5 +161,10 @@
 
     </link>
 
+    <gazebo reference="caster_wheel">
+        <material>Gazebo/Black</material>
+        <nu1 value="0.001"/>
+        <nu2 value="0.001"/>
+    </gazebo>
 
 </robot>
