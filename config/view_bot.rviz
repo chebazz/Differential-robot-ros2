@@ -193,10 +193,10 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.3053983747959137
+      Pitch: -0.09460129588842392
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 0.7853962779045105
+      Yaw: 0.6703963875770569
     Saved: ~
 Window Geometry:
   Displays:
@@ -214,5 +214,5 @@ Window Geometry:
   Views:
     collapsed: false
   Width: 1200
-  X: 0
-  Y: 0
+  X: -32
+  Y: -32
