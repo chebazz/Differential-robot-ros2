@@ -141,7 +141,7 @@
     </joint>
 
     <link name="caster_wheel">
-        <visual> 
+        <visual>
             <geometry>
                 <sphere radius="0.05"/>
             </geometry>
@@ -149,13 +149,14 @@
         </visual>
 
         <collision>
-            <origin xyz="0 0 0"/>   
+            <origin xyz="0 0 0"/>
             <geometry>
                 <sphere radius="0.05"/>
             </geometry>
-        </collision>    
+        </collision>
 
-        <xacro:inertial_sphere mass="0.1" radius="0.05">
+        <!-- Masa muy baja: el caster no debe resistir movimiento lateral -->
+        <xacro:inertial_sphere mass="0.01" radius="0.05">
             <origin xyz="0 0 0" rpy="0 0 0"/>
         </xacro:inertial_sphere>
 
@@ -163,8 +164,26 @@
 
     <gazebo reference="caster_wheel">
         <material>Gazebo/Black</material>
-        <nu1 value="0.001"/>
-        <nu2 value="0.001"/>
+        <!-- Friccion casi nula en Gazebo Harmonic: evita el rebote al avanzar -->
+        <collision>
+            <surface>
+                <friction>
+                    <ode>
+                        <mu>0.0</mu>
+                        <mu2>0.0</mu2>
+                    </ode>
+                </friction>
+                <contact>
+                    <ode>
+                        <!-- kp bajo = contacto suave, sin rebote -->
+                        <kp>100000.0</kp>
+                        <kd>1.0</kd>
+                        <max_vel>0.1</max_vel>
+                        <min_depth>0.001</min_depth>
+                    </ode>
+                </contact>
+            </surface>
+        </collision>
     </gazebo>
 
 </robot>
