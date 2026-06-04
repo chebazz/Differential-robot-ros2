@@ -1,5 +1,7 @@
 twist_mux:
   ros__parameters:
+    # Publicar Twist plano (no TwistStamped) para compatibilidad con el bridge de Gazebo
+    use_stamped: false
     # Prioridad mayor = gana. El joystick siempre tiene prioridad sobre Nav2.
     topics:
       navigation:
