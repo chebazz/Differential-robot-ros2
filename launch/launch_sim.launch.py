@@ -12,29 +12,25 @@ from launch_ros.actions import Node
 def generate_launch_description():
 
     package_name = 'my_bot'
+    pkg_share = get_package_share_directory(package_name)
 
-    # Robot State Publisher
+    # ---------------------------------------------------------------
+    # Robot State Publisher (publica el URDF y los TF del robot)
+    # ---------------------------------------------------------------
     rsp = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory(package_name),
-                'launch',
-                'rsp.launch.py'
-            )
+            os.path.join(pkg_share, 'launch', 'rsp.launch.py')
         ),
         launch_arguments={
             'use_sim_time': 'true'
         }.items()
     )
 
-    # Ruta completa del mundo
-    world = os.path.join(
-        get_package_share_directory(package_name),
-        'worlds',
-        'empty.world'
-    )
+    # ---------------------------------------------------------------
+    # Mundo de Gazebo
+    # ---------------------------------------------------------------
+    world = os.path.join(pkg_share, 'worlds', 'empty.world')
 
-    # Gazebo Harmonic
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -48,27 +44,86 @@ def generate_launch_description():
         }.items()
     )
 
-    # Spawn del robot
+    # ---------------------------------------------------------------
+    # Spawn del robot dentro de Gazebo
+    # ---------------------------------------------------------------
     spawn_entity = Node(
         package='ros_gz_sim',
         executable='create',
         arguments=[
             '-topic', 'robot_description',
-            '-name', 'my_bot'
+            '-name', 'my_bot',
+            '-z', '0.1'
         ],
         output='screen'
     )
 
+    # ---------------------------------------------------------------
     # Bridge ROS <-> Gazebo
+    #   @ = bidireccional, [ = gz->ros, ] = ros->gz
+    # ---------------------------------------------------------------
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist',
-            '/joint_states@sensor_msgs/msg/JointState@gz.msgs.Model',
+            # Reloj de simulacion (imprescindible para use_sim_time)
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            # Comando de velocidad (ROS -> Gazebo)
+            '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
+            # Odometria y TF (Gazebo -> ROS)
+            '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
             '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
-            '/odom@nav_msgs/msg/Odometry@gz.msgs.Odometry'
+            '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
+            # Kinect simulada (Gazebo -> ROS)
+            '/kinect_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/kinect_camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/kinect_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+            '/kinect_camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
         ],
+        remappings=[
+            # Renombrar a los mismos topics que la Kinect real (kinect_ros2)
+            ('/kinect_camera/image', '/kinect/image_raw'),
+            ('/kinect_camera/depth_image', '/kinect/depth/image_raw'),
+            ('/kinect_camera/camera_info', '/kinect/depth/camera_info'),
+            ('/kinect_camera/points', '/kinect/points'),
+        ],
+        parameters=[{'use_sim_time': True}],
+        output='screen'
+    )
+
+    # ---------------------------------------------------------------
+    # Depth -> LaserScan (para SLAM 2D usando la Kinect como "lidar")
+    # ---------------------------------------------------------------
+    depth_to_laser = Node(
+        package='depthimage_to_laserscan',
+        executable='depthimage_to_laserscan_node',
+        name='depth_to_laserscan',
+        remappings=[
+            ('depth', '/kinect/depth/image_raw'),
+            ('depth_camera_info', '/kinect/depth/camera_info'),
+            ('scan', '/scan'),
+        ],
+        parameters=[{
+            'scan_height': 10,
+            'scan_time': 0.033,
+            'range_min': 0.45,
+            'range_max': 8.0,
+            'output_frame': 'camera_link',
+            'use_sim_time': True,
+        }],
+        output='screen'
+    )
+
+    # ---------------------------------------------------------------
+    # Twist Mux (arbitra joystick vs navegacion -> /cmd_vel)
+    # ---------------------------------------------------------------
+    twist_mux_params = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
+    twist_mux = Node(
+        package='twist_mux',
+        executable='twist_mux',
+        name='twist_mux',
+        parameters=[twist_mux_params, {'use_sim_time': True}],
+        remappings=[('/cmd_vel_out', '/cmd_vel')],
         output='screen'
     )
 
@@ -76,5 +131,7 @@ def generate_launch_description():
         rsp,
         gazebo,
         spawn_entity,
-        bridge
+        bridge,
+        depth_to_laser,
+        twist_mux,
     ])
