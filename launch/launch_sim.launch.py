@@ -3,8 +3,10 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
 
 from launch_ros.actions import Node
 
@@ -13,6 +15,12 @@ def generate_launch_description():
 
     package_name = 'my_bot'
     pkg_share = get_package_share_directory(package_name)
+
+    world_arg = DeclareLaunchArgument(
+        'world',
+        default_value='obstacles.world',
+        description='Nombre del archivo .world dentro de worlds/ (ej: empty.world, obstacles.world)'
+    )
 
     # ---------------------------------------------------------------
     # Robot State Publisher (publica el URDF y los TF del robot)
@@ -27,9 +35,11 @@ def generate_launch_description():
     )
 
     # ---------------------------------------------------------------
-    # Mundo de Gazebo
+    # Mundo de Gazebo (seleccionable por argumento)
     # ---------------------------------------------------------------
-    world = os.path.join(pkg_share, 'worlds', 'empty.world')
+    world = PathJoinSubstitution([
+        FindPackageShare(package_name), 'worlds', LaunchConfiguration('world')
+    ])
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -39,9 +49,7 @@ def generate_launch_description():
                 'gz_sim.launch.py'
             )
         ),
-        launch_arguments={
-            'gz_args': f'-r {world}'
-        }.items()
+        launch_arguments=[('gz_args', ['-r ', world])]
     )
 
     # ---------------------------------------------------------------
@@ -128,6 +136,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        world_arg,
         rsp,
         gazebo,
         spawn_entity,
