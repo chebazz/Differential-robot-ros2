@@ -19,6 +19,22 @@
   <depend>ros_gz_bridge</depend>
   <depend>ros_gz_interfaces</depend>
 
+  <!-- Percepcion: Kinect -> LaserScan para SLAM 2D -->
+  <depend>depthimage_to_laserscan</depend>
+
+  <!-- SLAM y Navegacion -->
+  <depend>slam_toolbox</depend>
+  <depend>navigation2</depend>
+  <depend>nav2_bringup</depend>
+
+  <!-- Teleoperacion (mando PS4) y arbitraje de velocidad -->
+  <depend>twist_mux</depend>
+  <depend>joy</depend>
+  <depend>teleop_twist_joy</depend>
+
+  <!-- Driver real de la Kinect 360 (solo robot fisico) -->
+  <exec_depend>kinect_ros2</exec_depend>
+
   <!-- Launch -->
   <depend>launch</depend>
   <depend>launch_ros</depend>
