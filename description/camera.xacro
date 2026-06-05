@@ -52,22 +52,23 @@
                 <!-- Kinect 360: FOV horizontal ~57 grados -->
                 <horizontal_fov>1.0472</horizontal_fov>
                 <image>
-                    <width>640</width>
-                    <height>480</height>
+                    <!-- Reducir resolucion para mejorar la tasa de frames -->
+                    <width>320</width>
+                    <height>240</height>
                     <format>R8G8B8</format>
                 </image>
                 <clip>
-                    <!-- Rango util de la Kinect 360: ~0.4 m a 8 m -->
                     <near>0.4</near>
                     <far>8.0</far>
                 </clip>
             </camera>
             <always_on>1</always_on>
-            <!-- 15 Hz para no saturar el CPU (la Kinect real va a ~30) -->
-            <update_rate>15</update_rate>
-            <visualize>true</visualize>
+            <!-- 10 Hz: balance entre fluidez y carga de CPU/GPU -->
+            <update_rate>10</update_rate>
+            <!-- visualize false: evita que Gazebo tenga que renderizar
+                 la vista de camara en pantalla (mejora tasa real) -->
+            <visualize>false</visualize>
             <topic>kinect_camera</topic>
-            <!-- El frame_id reportado a ROS sera el frame optico -->
             <gz_frame_id>camera_link_optical</gz_frame_id>
         </sensor>
     </gazebo>
