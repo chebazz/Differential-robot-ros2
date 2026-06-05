@@ -16,6 +16,9 @@ slam_toolbox:
     scan_topic: /scan
     use_map_saver: true
     mode: mapping
+    # Tolerar hasta 1 segundo de diferencia entre scan y TF (sim time puede ir lento)
+    transform_timeout: 1.0
+    tf_buffer_duration: 60.0
 
     # ----- Parametros generales -----
     debug_logging: false

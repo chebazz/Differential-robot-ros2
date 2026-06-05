@@ -116,7 +116,7 @@ def generate_launch_description():
             'scan_time': 0.033,
             'range_min': 0.45,
             'range_max': 8.0,
-            'output_frame': 'camera_link',
+            'output_frame': 'base_link',
             'use_sim_time': True,
         }],
         output='screen'
