@@ -100,6 +100,28 @@ def generate_launch_description():
     )
 
     # ---------------------------------------------------------------
+    # Voxel filter (pcl_ros) - similar a kinect_only.launch.py
+    #   /kinect/points -> /kinect/points_filtered con voxel de 2 cm
+    # ---------------------------------------------------------------
+    voxel_filter = Node(
+        package='pcl_ros',
+        executable='filter_voxel_grid_node',
+        name='voxel_filter',
+        remappings=[
+            ('input', '/kinect/points'),
+            ('output', '/kinect/points_filtered'),
+        ],
+        parameters=[{
+            'leaf_size': 0.02,
+            'filter_field_name': 'z',
+            'filter_limit_min': 0.1,
+            'filter_limit_max': 2.0,
+            'use_sim_time': True,
+        }],
+        output='screen'
+    )
+
+    # ---------------------------------------------------------------
     # Depth -> LaserScan (solo para el costmap LOCAL de Nav2)
     # RTAB-Map genera el mapa global; el scan sirve para deteccion
     # de obstaculos en tiempo real en el costmap local.
@@ -143,6 +165,7 @@ def generate_launch_description():
         gazebo,
         spawn_entity,
         bridge,
+        voxel_filter,
         depth_to_laser,
         twist_mux,
     ])

@@ -21,6 +21,7 @@
 
   <!-- Percepcion: Kinect -> LaserScan para SLAM 2D -->
   <depend>depthimage_to_laserscan</depend>
+  <depend>pcl_ros</depend>
 
   <!-- SLAM RGBD con RTAB-Map -->
   <depend>rtabmap_ros</depend>
