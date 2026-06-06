@@ -136,6 +136,54 @@ Visualization Manager:
         Value: /kinect/image_raw
       Value: false
 
+    # --- Costmap local de Nav2 (ventana rodante 3x3m) ---
+    - Alpha: 0.3
+      Class: rviz_default_plugins/Map
+      Color Scheme: costmap
+      Name: Local Costmap
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Value: /local_costmap/costmap
+      Value: true
+
+    # --- Costmap global de Nav2 (mapa completo con obstaculos) ---
+    - Alpha: 0.3
+      Class: rviz_default_plugins/Map
+      Color Scheme: costmap
+      Name: Global Costmap
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Value: /global_costmap/costmap
+      Value: true
+
+    # --- Trayectoria planificada por Nav2 ---
+    - Class: rviz_default_plugins/Path
+      Color: 0; 100; 255
+      Line Style: Lines
+      Line Width: 0.03
+      Name: Nav2 Plan
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Value: /plan
+      Value: true
+
+    # --- Footprint del robot (local costmap) ---
+    - Class: rviz_default_plugins/Polygon
+      Color: 25; 255; 0
+      Name: Local Footprint
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Value: /local_costmap/published_footprint
+      Value: true
+
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
