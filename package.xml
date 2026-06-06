@@ -22,8 +22,12 @@
   <!-- Percepcion: Kinect -> LaserScan para SLAM 2D -->
   <depend>depthimage_to_laserscan</depend>
 
-  <!-- SLAM y Navegacion -->
-  <depend>slam_toolbox</depend>
+  <!-- SLAM RGBD con RTAB-Map -->
+  <depend>rtabmap_ros</depend>
+  <depend>rtabmap_slam</depend>
+  <depend>rtabmap_msgs</depend>
+
+  <!-- Navegacion autonoma -->
   <depend>navigation2</depend>
   <depend>nav2_bringup</depend>
 

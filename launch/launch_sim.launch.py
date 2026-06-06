@@ -100,7 +100,9 @@ def generate_launch_description():
     )
 
     # ---------------------------------------------------------------
-    # Depth -> LaserScan (para SLAM 2D usando la Kinect como "lidar")
+    # Depth -> LaserScan (solo para el costmap LOCAL de Nav2)
+    # RTAB-Map genera el mapa global; el scan sirve para deteccion
+    # de obstaculos en tiempo real en el costmap local.
     # ---------------------------------------------------------------
     depth_to_laser = Node(
         package='depthimage_to_laserscan',
@@ -112,9 +114,9 @@ def generate_launch_description():
             ('scan', '/scan'),
         ],
         parameters=[{
-            'scan_height': 10,
-            'scan_time': 0.033,
-            'range_min': 0.45,
+            'scan_height': 20,
+            'scan_time': 0.1,
+            'range_min': 0.4,
             'range_max': 8.0,
             'output_frame': 'base_link',
             'use_sim_time': True,
