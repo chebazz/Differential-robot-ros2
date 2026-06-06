@@ -73,7 +73,7 @@ Visualization Manager:
       Color Transformer: AxisColor
       Axis: Z
       Name: "PointCloud2 RTAB-Map"
-      Size (m): 0.01
+      Size (Pixels): 1
       Style: Points
       Topic:
         Depth: 5
@@ -89,7 +89,7 @@ Visualization Manager:
       Color Transformer: AxisColor
       Axis: Z
       Name: "PointCloud2 Kinect (live)"
-      Size (m): 0.01
+      Size (Pixels): 1
       Style: Points
       Topic:
         Depth: 5
@@ -105,8 +105,8 @@ Visualization Manager:
       Color: 255; 50; 50
       Color Transformer: FlatColor
       Name: LaserScan
-      Size (m): 0.01
-      Style: Spheres
+      Size (m): 0.03
+      Style: Points
       Topic:
         Depth: 5
         Durability Policy: Volatile
