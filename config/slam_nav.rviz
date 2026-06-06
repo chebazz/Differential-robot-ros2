@@ -83,19 +83,20 @@ Visualization Manager:
       Value: true
 
     # --- Nube de puntos en tiempo real de la Kinect ---
-    - Alpha: 0.7
+    - Alpha: 1
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/PointCloud2
-      Color Transformer: RGB8
+      Color Transformer: AxisColor
+      Axis: Z
       Name: "PointCloud2 Kinect (live)"
-      Size (m): 0.01
+      Size (m): 0.02
       Style: Points
       Topic:
         Depth: 5
         Durability Policy: Volatile
         Reliability Policy: Best Effort
-        Value: /kinect/points
-      Value: false
+        Value: /kinect/points_xyz
+      Value: true
 
     # --- LaserScan virtual (costmap local de Nav2) ---
     - Alpha: 1
