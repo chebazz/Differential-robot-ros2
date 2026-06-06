@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- =========================================================== -->
+    <!--  KINECT 360 SIMULADA (sensor RGBD en Gazebo Harmonic)       -->
+    <!--  Publica: imagen RGB, imagen de profundidad, nube de        -->
+    <!--  puntos (PointCloud2) y camera_info.                        -->
+    <!-- =========================================================== -->
+
+    <!-- Link de la camara (frame fisico, X hacia adelante) -->
+    <joint name="camera_joint" type="fixed">
+        <parent link="chasis"/>
+        <child link="camera_link"/>
+        <!-- Montada en la cara frontal superior del chasis -->
+        <origin xyz="0.30 0 0.12" rpy="0 0 0"/>
+    </joint>
+
+    <link name="camera_link">
+        <visual>
+            <geometry>
+                <box size="0.025 0.10 0.025"/>
+            </geometry>
+            <material name="black"/>
+        </visual>
+        <collision>
+            <geometry>
+                <box size="0.025 0.10 0.025"/>
+            </geometry>
+        </collision>
+        <xacro:inertial_box mass="0.05" x="0.025" y="0.10" z="0.025">
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+        </xacro:inertial_box>
+    </link>
+
+    <gazebo reference="camera_link">
+        <material>Gazebo/Black</material>
+    </gazebo>
+
+    <!-- Frame optico (convencion ROS: Z hacia adelante, X derecha, Y abajo) -->
+    <joint name="camera_optical_joint" type="fixed">
+        <parent link="camera_link"/>
+        <child link="camera_link_optical"/>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+
+    <link name="camera_link_optical"></link>
+
+    <!-- Sensor RGBD de Gazebo Harmonic -->
+    <gazebo reference="camera_link">
+        <!-- cambie el tipo a "depth", en caso que funcione-->
+        <sensor name="kinect_rgbd" type="depth">
+            <camera>
+                <!-- Kinect 360: FOV horizontal ~57 grados -->
+                <horizontal_fov>1.0472</horizontal_fov>
+                <image>
+                    <!-- Reducir resolucion para mejorar la tasa de frames -->
+                    <width>320</width>
+                    <height>240</height>
+                    <format>B8G8R8</format>
+                </image>
+                <clip>
+                    <near>0.4</near>
+                    <far>8.0</far>
+                </clip>
+            </camera>
+            <!-- Estare aumentando unos plugins, a ver si ese es el problema-->
+             <plugin name="camera_controller" filename= "libgazebo_ros_camera.so" >
+                <frame_name>camera_link_optical</frame_name>
+                <min_depth>0.1</min_depth>
+                <max_depth>100.0</max_depth>
+             </plugin>
+            <always_on>1</always_on>
+            <!-- 10 Hz: balance entre fluidez y carga de CPU/GPU -->
+            <update_rate>10</update_rate>
+            <!-- quiero poder ver la nube de puntos en el rviz, por lo que coloco el visualize:true -->
+            <visualize>true</visualize>
+            <topic>kinect_camera</topic>
+            <gz_frame_id>camera_link_optical</gz_frame_id>
+        </sensor>
+    </gazebo>
+
+</robot>
