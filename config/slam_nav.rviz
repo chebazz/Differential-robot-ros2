@@ -66,30 +66,30 @@ Visualization Manager:
         Value: /map
       Value: true
 
-    # --- Nube de puntos 3D acumulada por RTAB-Map ---
+    # --- Mapa 3D acumulado: point_cloud_assembler de RTAB-Map ---
     - Alpha: 1
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/PointCloud2
       Color Transformer: AxisColor
       Axis: Z
       Name: "PointCloud2 RTAB-Map"
-      Size (m): 0.02
+      Size (m): 0.03
       Style: Flat Squares
       Topic:
         Depth: 5
         Durability Policy: Volatile
         Reliability Policy: Best Effort
-        Value: /rtabmap/cloud_map
+        Value: /rtabmap/assembled_clouds
       Value: true
 
     # --- Nube de puntos en tiempo real de la Kinect (filtrada con pcl_ros) ---
-    - Alpha: 1
+    - Alpha: 0.8
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/PointCloud2
       Color Transformer: AxisColor
       Axis: Z
       Name: "PointCloud2 Kinect (live)"
-      Size (m): 0.02
+      Size (m): 0.03
       Style: Flat Squares
       Topic:
         Depth: 5
@@ -98,8 +98,8 @@ Visualization Manager:
         Value: /kinect/points_filtered
       Value: true
 
-    # --- LaserScan virtual (costmap local de Nav2) ---
-    - Alpha: 1
+    # --- LaserScan (desactivado por defecto, usar PointCloud2 para obstaculos) ---
+    - Alpha: 0.5
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/LaserScan
       Color: 255; 50; 50
@@ -112,7 +112,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Reliability Policy: Best Effort
         Value: /scan
-      Value: true
+      Value: false
 
     # --- Trayectoria del robot segun RTAB-Map ---
     - Class: rviz_default_plugins/Path
