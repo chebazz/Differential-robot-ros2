@@ -107,8 +107,8 @@ def generate_launch_description():
         executable='depthimage_to_laserscan_node',
         name='depth_to_laserscan',
         remappings=[
-            ('image', '/kinect/depth/image_raw'),
-            ('camera_info', '/kinect/depth/camera_info'),
+            ('depth', '/kinect/depth/image_raw'),
+            ('depth_camera_info', '/kinect/depth/camera_info'),
             ('scan', '/scan'),
         ],
         parameters=[{
