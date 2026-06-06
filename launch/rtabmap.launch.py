@@ -86,55 +86,10 @@ def generate_launch_description():
         ],
     )
 
-    # Nube de puntos ACUMULADA: ensambla el mapa 3D completo desde los datos de RTAB-Map
-    # Publica en /rtabmap/assembled_clouds
-    point_cloud_assembler = Node(
-        package='rtabmap_util',
-        executable='point_cloud_assembler',
-        name='point_cloud_assembler',
-        output='screen',
-        parameters=[{
-            'use_sim_time': use_sim_time,
-            'assembling_time': 0.0,  # ensambla por localizaciones, no por tiempo
-            'max_clouds': 0,         # sin limite de nubes
-            'voxel_size': 0.03,
-            'linear_update': 0.1,
-            'angular_update': 0.1,
-        }],
-        remappings=[
-            ('cloud',  '/rtabmap/cloud'),
-            ('mapData', '/rtabmap/mapData'),
-            ('assembledCloud', '/rtabmap/assembled_clouds'),
-        ],
-    )
-
-    # Nube de puntos EN TIEMPO REAL de la Kinect (frame actual)
-    # Publica en /kinect/points_xyz
-    point_cloud_live = Node(
-        package='rtabmap_util',
-        executable='point_cloud_xyz',
-        name='point_cloud_live',
-        output='screen',
-        parameters=[{
-            'use_sim_time': use_sim_time,
-            'decimation': 2,
-            'max_depth': 4.0,
-            'min_depth': 0.4,
-            'voxel_size': 0.03,
-        }],
-        remappings=[
-            ('depth/image',       '/kinect/depth/image_raw'),
-            ('depth/camera_info', '/kinect/depth/camera_info'),
-            ('cloud',             '/kinect/points_xyz'),
-        ],
-    )
-
     return LaunchDescription([
         DeclareLaunchArgument(
             'use_sim_time',
             default_value='true',
             description='Usar tiempo de simulacion'),
         rtabmap,
-        point_cloud_assembler,
-        point_cloud_live,
     ])

@@ -66,53 +66,52 @@ Visualization Manager:
         Value: /map
       Value: true
 
-    # --- Mapa 3D acumulado: point_cloud_assembler de RTAB-Map ---
+    # --- Mapa 3D acumulado por RTAB-Map (/rtabmap/cloud_map) ---
     - Alpha: 1
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/PointCloud2
       Color Transformer: AxisColor
       Axis: Z
       Name: "PointCloud2 RTAB-Map"
-      Size (m): 0.03
+      Size (m): 0.05
       Style: Flat Squares
       Topic:
         Depth: 5
-        Durability Policy: Volatile
-        Reliability Policy: Best Effort
-        Value: /rtabmap/assembled_clouds
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /rtabmap/cloud_map
       Value: true
 
-    # --- Nube de puntos en tiempo real de la Kinect (filtrada con pcl_ros) ---
-    - Alpha: 0.8
+    # --- Nube de puntos en tiempo real de la Kinect (/kinect/points, igual que kinect_ros2) ---
+    - Alpha: 1
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/PointCloud2
-      Color Transformer: AxisColor
-      Axis: Z
+      Color Transformer: Intensity
       Name: "PointCloud2 Kinect (live)"
-      Size (m): 0.03
+      Size (m): 0.01
       Style: Flat Squares
       Topic:
         Depth: 5
         Durability Policy: Volatile
         Reliability Policy: Best Effort
-        Value: /kinect/points_filtered
+        Value: /kinect/points
       Value: true
 
-    # --- LaserScan (desactivado por defecto, usar PointCloud2 para obstaculos) ---
-    - Alpha: 0.5
+    # --- LaserScan (/scan) ---
+    - Alpha: 1
       Autocompute Intensity Bounds: true
       Class: rviz_default_plugins/LaserScan
       Color: 255; 50; 50
       Color Transformer: FlatColor
       Name: LaserScan
-      Size (m): 0.03
-      Style: Points
+      Size (m): 0.01
+      Style: Spheres
       Topic:
         Depth: 5
         Durability Policy: Volatile
         Reliability Policy: Best Effort
         Value: /scan
-      Value: false
+      Value: true
 
     # --- Trayectoria del robot segun RTAB-Map ---
     - Class: rviz_default_plugins/Path
