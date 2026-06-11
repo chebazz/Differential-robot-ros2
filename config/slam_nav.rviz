@@ -23,6 +23,8 @@ Panels:
       - /Current View1
     Name: Views
     Splitter Ratio: 0.5
+  - Class: nav2_rviz_plugins/Nav2Panel
+    Name: Navigation 2
 Visualization Manager:
   Class: ""
   Displays:
@@ -194,6 +196,12 @@ Visualization Manager:
     - Class: rviz_default_plugins/Select
     - Class: rviz_default_plugins/SetInitialPose
     - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Value: /goal_pose
+    - Class: nav2_rviz_plugins/SetNavThroughPosesGoal
       Topic:
         Depth: 5
         Durability Policy: Volatile
