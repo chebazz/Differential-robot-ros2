@@ -138,9 +138,9 @@ void stopMotors() {
 // ── ISR encoder izquierdo (D2 = INT0) ────────────────────────
 void isr_enc_left() {
   if (digitalRead(ENCB_L) == digitalRead(ENCA_L))
-    enc_left++;
-  else
     enc_left--;
+  else
+    enc_left++;
 }
 
 // ── ISR encoder derecho (A4 = PCINT12) ───────────────────────
