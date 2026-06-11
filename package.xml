@@ -40,6 +40,10 @@
   <!-- Driver real de la Kinect 360 (solo robot fisico) -->
   <exec_depend>kinect_ros2</exec_depend>
 
+  <!-- Navegacion por waypoints -->
+  <depend>nav2_msgs</depend>
+  <exec_depend>python3-tf-transformations</exec_depend>
+
   <!-- Launch -->
   <depend>launch</depend>
   <depend>launch_ros</depend>
