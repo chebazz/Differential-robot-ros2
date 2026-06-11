@@ -9,30 +9,30 @@ Define los waypoints en la lista WAYPOINTS al final del archivo.
 Cada waypoint es (x, y, yaw_grados) en el frame 'map'.
 """
 
+import math
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
-from rclpy.duration import Duration
-
 from nav2_msgs.action import FollowWaypoints
 from geometry_msgs.msg import PoseStamped
-from tf_transformations import quaternion_from_euler
-import math
-import sys
+
+
+def yaw_to_quaternion(yaw_rad: float):
+    """Convierte yaw (radianes) a quaternion (x, y, z, w)."""
+    return (0.0, 0.0, math.sin(yaw_rad / 2.0), math.cos(yaw_rad / 2.0))
 
 
 def make_pose(x: float, y: float, yaw_deg: float) -> PoseStamped:
     pose = PoseStamped()
     pose.header.frame_id = 'map'
-    pose.pose.position.x = x
-    pose.pose.position.y = y
+    pose.pose.position.x = float(x)
+    pose.pose.position.y = float(y)
     pose.pose.position.z = 0.0
-    yaw_rad = math.radians(yaw_deg)
-    q = quaternion_from_euler(0.0, 0.0, yaw_rad)
-    pose.pose.orientation.x = q[0]
-    pose.pose.orientation.y = q[1]
-    pose.pose.orientation.z = q[2]
-    pose.pose.orientation.w = q[3]
+    qx, qy, qz, qw = yaw_to_quaternion(math.radians(yaw_deg))
+    pose.pose.orientation.x = qx
+    pose.pose.orientation.y = qy
+    pose.pose.orientation.z = qz
+    pose.pose.orientation.w = qw
     return pose
 
 
@@ -42,13 +42,13 @@ class WaypointNavigator(Node):
         self._client = ActionClient(self, FollowWaypoints, '/follow_waypoints')
 
     def send_waypoints(self, waypoints: list):
-        self.get_logger().info(f'Esperando al servidor /follow_waypoints...')
+        self.get_logger().info('Esperando al servidor /follow_waypoints...')
         self._client.wait_for_server()
 
         goal = FollowWaypoints.Goal()
         goal.poses = waypoints
 
-        self.get_logger().info(f'Enviando {len(waypoints)} waypoints...')
+        self.get_logger().info(f'Enviando {len(waypoints)} waypoints:')
         for i, wp in enumerate(waypoints):
             self.get_logger().info(
                 f'  [{i+1}] x={wp.pose.position.x:.2f}  y={wp.pose.position.y:.2f}')
@@ -65,30 +65,28 @@ class WaypointNavigator(Node):
         result_future = goal_handle.get_result_async()
         rclpy.spin_until_future_complete(self, result_future)
 
-        result = result_future.result().result
-        missed = result.missed_waypoints
+        missed = result_future.result().result.missed_waypoints
         if missed:
             self.get_logger().warn(f'Waypoints no alcanzados: {list(missed)}')
         else:
             self.get_logger().info('Todos los waypoints alcanzados.')
 
     def _feedback(self, feedback_msg):
-        fb = feedback_msg.feedback
-        self.get_logger().info(
-            f'  -> Waypoint actual: {fb.current_waypoint + 1}')
+        idx = feedback_msg.feedback.current_waypoint
+        self.get_logger().info(f'  -> Dirigiendose al waypoint {idx + 1}')
 
 
 # ---------------------------------------------------------------
 # DEFINE TUS WAYPOINTS AQUI: (x, y, orientacion_en_grados)
 # Las coordenadas son en metros en el frame 'map'.
-# Puedes leer las coordenadas desde RViz: usa "Publish Point"
-# y haz click en el mapa para ver las coordenadas en el terminal.
+# Para obtener coordenadas: activa "Publish Point" en RViz y haz
+# click en el mapa — las coordenadas aparecen en el terminal.
 # ---------------------------------------------------------------
 WAYPOINTS = [
-    (1.0,  0.0,   0.0),   # Waypoint 1
-    (1.0,  1.5,  90.0),   # Waypoint 2
-    (0.0,  1.5, 180.0),   # Waypoint 3
-    (0.0,  0.0, -90.0),   # Waypoint 4 (regreso al origen)
+    (1.0,  0.0,   0.0),
+    (1.0,  1.5,  90.0),
+    (0.0,  1.5, 180.0),
+    (0.0,  0.0, -90.0),
 ]
 
 
@@ -96,12 +94,12 @@ def main():
     rclpy.init()
     navigator = WaypointNavigator()
 
-    poses = [make_pose(x, y, yaw) for x, y, yaw in WAYPOINTS]
-
-    # Añadir timestamp actual a cada pose
     now = navigator.get_clock().now().to_msg()
-    for p in poses:
+    poses = []
+    for x, y, yaw in WAYPOINTS:
+        p = make_pose(x, y, yaw)
         p.header.stamp = now
+        poses.append(p)
 
     try:
         navigator.send_waypoints(poses)

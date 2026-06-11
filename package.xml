@@ -42,7 +42,6 @@
 
   <!-- Navegacion por waypoints -->
   <depend>nav2_msgs</depend>
-  <exec_depend>python3-tf-transformations</exec_depend>
 
   <!-- Launch -->
   <depend>launch</depend>
