@@ -1,9 +1,18 @@
 /*
  * motor_controller.ino  —  Control PID de velocidad por rueda
  *
+ * Basado en el enfoque de ros_arduino_bridge (joshnewans):
+ *   - PID en ticks/frame (no ticks/segundo)
+ *   - Ganancias: Kp=20 Kd=12 Ki=0 Ko=50  (Ko es divisor de salida)
+ *   - Derivativo usa input previo (no error previo) -> sin derivative kick
+ *   - Ki=0 por defecto: solo P+D, estable sin integral windup
+ *   - Comando 'p' para ajustar ganancias en tiempo real
+ *
  * Protocolo serial (57600 baud):
- *   RX: "m <vel_izq> <vel_der>\n"   velocidad objetivo en ticks/s (con signo)
+ *   RX: "m <tps_izq> <tps_der>\n"   ticks/s objetivo (enteros, con signo)
+ *   RX: "o <pwm_izq> <pwm_der>\n"   PWM directo -255..255 (sin PID)
  *   RX: "r\n"                        reset encoders a 0
+ *   RX: "p <Kp> <Kd> <Ki> <Ko>\n"   ajustar ganancias PID
  *   TX: "e <ticks_izq> <ticks_der>\n" cada 50 ms
  *
  * Pines:
@@ -26,29 +35,38 @@
 #define ENCA_R A4
 #define ENCB_R A5
 
-// ── PID ──────────────────────────────────────────────────────
-const float KP = 0.015;
-const float KI = 0.008;
-const float KD = 0.001;
-const int   MIN_PWM = 50;   // PWM minimo para vencer friccion estatica
+// ── PID frame ────────────────────────────────────────────────
+#define PID_INTERVAL_MS 50           // 20 Hz
+#define PID_RATE        (1000 / PID_INTERVAL_MS)  // frames/s = 20
 
-// ── Encoders (ISR) ───────────────────────────────────────────
+// Ganancias (ajustables via comando 'p')
+int Kp = 20;
+int Kd = 12;
+int Ki = 0;
+int Ko = 50;
+
+// ── Encoders ─────────────────────────────────────────────────
 volatile long enc_left  = 0;
 volatile long enc_right = 0;
 
-// ── Estado PID ───────────────────────────────────────────────
-long  prev_enc_l = 0, prev_enc_r = 0;
-float target_l   = 0, target_r   = 0;
-float integral_l = 0, integral_r = 0;
-float prev_err_l = 0, prev_err_r = 0;
-int   pwm_l      = 0, pwm_r      = 0;
+// ── Struct PID (igual que ros_arduino_bridge) ─────────────────
+typedef struct {
+  long TargetTicksPerFrame;
+  long Encoder;
+  long PrevEnc;
+  int  PrevInput;
+  int  ITerm;
+  int  output;
+} SetPointInfo;
 
-// ── Timers ───────────────────────────────────────────────────
-unsigned long last_pid_ms  = 0;
-unsigned long last_odom_ms = 0;
-unsigned long last_cmd_ms  = 0;
-const unsigned long PID_INTERVAL_MS  = 50;
-const unsigned long CMD_TIMEOUT_MS   = 500;
+SetPointInfo leftPID, rightPID;
+
+// ── Estado ───────────────────────────────────────────────────
+bool moving        = false;
+bool pid_enabled   = true;
+unsigned long last_pid_ms = 0;
+unsigned long last_cmd_ms = 0;
+const unsigned long CMD_TIMEOUT_MS = 2000;
 
 // ─────────────────────────────────────────────────────────────
 void setup() {
@@ -68,88 +86,120 @@ void setup() {
   pinMode(ENCB_R, INPUT_PULLUP);
   PCICR  |= (1 << PCIE1);
   PCMSK1 |= (1 << PCINT12); // A4
+
+  resetPID();
+}
+
+// ── Reset PID ─────────────────────────────────────────────────
+void resetPID() {
+  leftPID.TargetTicksPerFrame  = 0;
+  rightPID.TargetTicksPerFrame = 0;
+
+  noInterrupts();
+  leftPID.Encoder  = enc_left;
+  rightPID.Encoder = enc_right;
+  interrupts();
+  leftPID.PrevEnc  = leftPID.Encoder;
+  rightPID.PrevEnc = rightPID.Encoder;
+
+  leftPID.output   = 0; leftPID.PrevInput  = 0; leftPID.ITerm = 0;
+  rightPID.output  = 0; rightPID.PrevInput = 0; rightPID.ITerm = 0;
 }
 
 // ─────────────────────────────────────────────────────────────
 void loop() {
-  // Leer comando
+  // Leer comandos serial
   if (Serial.available()) {
     char cmd = Serial.read();
+
     if (cmd == 'm') {
-      target_l    = Serial.parseFloat();
-      target_r    = Serial.parseFloat();
+      // Ticks/s → ticks/frame
+      long tps_l = Serial.parseInt();
+      long tps_r = Serial.parseInt();
+      leftPID.TargetTicksPerFrame  = tps_l / PID_RATE;
+      rightPID.TargetTicksPerFrame = tps_r / PID_RATE;
+      pid_enabled = true;
+      moving      = (tps_l != 0 || tps_r != 0);
       last_cmd_ms = millis();
-      // Reset integral si el signo cambia
-      if ((target_l >= 0) != (integral_l >= 0)) integral_l = 0;
-      if ((target_r >= 0) != (integral_r >= 0)) integral_r = 0;
+
+    } else if (cmd == 'o') {
+      // PWM directo (sin PID)
+      int pl = Serial.parseInt();
+      int pr = Serial.parseInt();
+      pid_enabled = false;
+      applyMotorL(pl);
+      applyMotorR(pr);
+      last_cmd_ms = millis();
+
     } else if (cmd == 'r') {
       noInterrupts();
       enc_left = 0; enc_right = 0;
       interrupts();
-      prev_enc_l = 0; prev_enc_r = 0;
-      integral_l = 0; integral_r = 0;
+      resetPID();
       Serial.println("e 0 0");
+
+    } else if (cmd == 'p') {
+      Kp = Serial.parseInt();
+      Kd = Serial.parseInt();
+      Ki = Serial.parseInt();
+      Ko = Serial.parseInt();
     }
   }
 
   // Timeout de seguridad
-  if (millis() - last_cmd_ms > CMD_TIMEOUT_MS) {
-    target_l = 0; target_r = 0;
+  if (moving && millis() - last_cmd_ms > CMD_TIMEOUT_MS) {
+    leftPID.TargetTicksPerFrame  = 0;
+    rightPID.TargetTicksPerFrame = 0;
+    moving = false;
   }
 
-  // PID cada 50 ms
+  // PID a 20 Hz
   unsigned long now = millis();
   if (now - last_pid_ms >= PID_INTERVAL_MS) {
-    float dt = (now - last_pid_ms) / 1000.0;
     last_pid_ms = now;
 
     noInterrupts();
-    long el = enc_left;
-    long er = enc_right;
+    leftPID.Encoder  = enc_left;
+    rightPID.Encoder = enc_right;
     interrupts();
 
-    // Velocidad medida (ticks/s)
-    float vel_l = (el - prev_enc_l) / dt;
-    float vel_r = (er - prev_enc_r) / dt;
-    prev_enc_l = el;
-    prev_enc_r = er;
+    if (!moving) {
+      // En reposo: resetear integrales para no acumular error
+      resetPID();
+      stopMotors();
+    } else if (pid_enabled) {
+      doPID(&leftPID);
+      doPID(&rightPID);
+      applyMotorL(leftPID.output);
+      applyMotorR(rightPID.output);
+    }
 
-    // PID izquierdo
-    pwm_l = pidStep(target_l, vel_l, integral_l, prev_err_l, dt);
-    // PID derecho
-    pwm_r = pidStep(target_r, vel_r, integral_r, prev_err_r, dt);
-
-    applyMotorL(pwm_l);
-    applyMotorR(pwm_r);
-
-    // Enviar odometría
     Serial.print("e ");
-    Serial.print(el);
+    Serial.print(leftPID.Encoder);
     Serial.print(" ");
-    Serial.println(er);
+    Serial.println(rightPID.Encoder);
   }
 }
 
-// ── PID ──────────────────────────────────────────────────────
-int pidStep(float target, float measured, float &integral, float &prev_err, float dt) {
-  if (target == 0) {
-    integral = 0; prev_err = 0;
-    return 0;
-  }
-  float err   = target - measured;
-  integral   += err * dt;
-  integral    = constrain(integral, -150.0, 150.0);
-  float deriv = (err - prev_err) / dt;
-  prev_err    = err;
-  float out   = KP * err + KI * integral + KD * deriv;
-  int   pwm   = (int)constrain(out, -255, 255);
-  // Zona muerta: si la salida es muy pequena no mueve el motor, solo zumba
-  if (pwm > 0 && pwm < MIN_PWM)  pwm = MIN_PWM;
-  if (pwm < 0 && pwm > -MIN_PWM) pwm = -MIN_PWM;
-  return pwm;
+// ── Calculo PID (igual que ros_arduino_bridge) ────────────────
+void doPID(SetPointInfo* p) {
+  long input   = p->Encoder - p->PrevEnc;  // ticks este frame
+  long error   = p->TargetTicksPerFrame - input;
+
+  long output  = (Kp * error - Kd * (input - p->PrevInput) + p->ITerm) / Ko;
+  output      += p->output;                // salida incremental
+  output       = constrain(output, -255, 255);
+
+  // Anti-windup: solo acumular integral si no estamos saturados
+  if (output < 255 && output > -255)
+    p->ITerm += Ki * error;
+
+  p->output    = (int)output;
+  p->PrevEnc   = p->Encoder;
+  p->PrevInput = input;
 }
 
-// ── Aplicar PWM a motores ─────────────────────────────────────
+// ── Aplicar PWM ───────────────────────────────────────────────
 void applyMotorL(int pwm) {
   pwm = constrain(pwm, -255, 255);
   if (pwm > 0)      { analogWrite(IN3, pwm);  analogWrite(IN4, 0); }
@@ -169,13 +219,13 @@ void stopMotors() {
   analogWrite(IN3, 0); analogWrite(IN4, 0);
 }
 
-// ── ISR encoder izquierdo ────────────────────────────────────
+// ── ISR encoder izquierdo (D2) ────────────────────────────────
 void isr_enc_left() {
   if (digitalRead(ENCB_L) == digitalRead(ENCA_L)) enc_left--;
   else                                             enc_left++;
 }
 
-// ── ISR encoder derecho (PCINT A4) ───────────────────────────
+// ── ISR encoder derecho (A4 PCINT) ───────────────────────────
 ISR(PCINT1_vect) {
   static uint8_t last_a = 0;
   uint8_t a = (PINC >> 4) & 1;
