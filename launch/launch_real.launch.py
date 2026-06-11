@@ -28,10 +28,6 @@ def generate_launch_description():
         'serial_port', default_value='/dev/ttyUSB0',
         description='Puerto serial del Arduino Nano')
 
-    ticks_per_rev_arg = DeclareLaunchArgument(
-        'ticks_per_rev', default_value='330',
-        description='Ticks por vuelta: JGA25-370 (11 PPR * relacion caja)')
-
     # ── Robot State Publisher ─────────────────────────────────
     rsp = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -45,12 +41,13 @@ def generate_launch_description():
         name='arduino_driver',
         output='screen',
         parameters=[{
-            'serial_port':   LaunchConfiguration('serial_port'),
-            'baud_rate':     57600,
-            'wheel_radius':  0.05,
-            'wheel_sep':     0.35,
-            'ticks_per_rev': LaunchConfiguration('ticks_per_rev'),
-            'max_pwm':       255,
+            'serial_port':         LaunchConfiguration('serial_port'),
+            'baud_rate':           57600,
+            'wheel_radius':        0.05,
+            'wheel_sep':           0.35,
+            'ticks_per_rev_left':  7985,
+            'ticks_per_rev_right': 4639,
+            'max_pwm':             255,
         }])
 
     # ── Kinect 360 ────────────────────────────────────────────
@@ -88,7 +85,6 @@ def generate_launch_description():
 
     return LaunchDescription([
         serial_port_arg,
-        ticks_per_rev_arg,
         rsp,
         arduino_driver,
         kinect,

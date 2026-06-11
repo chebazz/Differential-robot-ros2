@@ -104,25 +104,26 @@ void setMotor(int left_pwm, int right_pwm) {
   left_pwm  = constrain(left_pwm,  -255, 255);
   right_pwm = constrain(right_pwm, -255, 255);
 
-  // Motor izquierdo
-  if (left_pwm > 0) {
-    analogWrite(IN1, left_pwm);
+  // Cableado físico invertido: IN1/IN2 controlan rueda derecha, IN3/IN4 izquierda
+  // Motor derecho (IN1/IN2)
+  if (right_pwm > 0) {
+    analogWrite(IN1, right_pwm);
     analogWrite(IN2, 0);
-  } else if (left_pwm < 0) {
+  } else if (right_pwm < 0) {
     analogWrite(IN1, 0);
-    analogWrite(IN2, -left_pwm);
+    analogWrite(IN2, -right_pwm);
   } else {
     analogWrite(IN1, 0);
     analogWrite(IN2, 0);
   }
 
-  // Motor derecho
-  if (right_pwm > 0) {
-    analogWrite(IN3, right_pwm);
+  // Motor izquierdo (IN3/IN4)
+  if (left_pwm > 0) {
+    analogWrite(IN3, left_pwm);
     analogWrite(IN4, 0);
-  } else if (right_pwm < 0) {
+  } else if (left_pwm < 0) {
     analogWrite(IN3, 0);
-    analogWrite(IN4, -right_pwm);
+    analogWrite(IN4, -left_pwm);
   } else {
     analogWrite(IN3, 0);
     analogWrite(IN4, 0);

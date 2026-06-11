@@ -7,12 +7,13 @@ Protocolo serial:
   RX ← Arduino : "e <izq> <der>\n"   (ticks acumulados)
 
 Parámetros (ros2 param o launch):
-  serial_port   : /dev/ttyUSB0
-  baud_rate     : 57600
-  wheel_radius  : 0.05   [m]   -- del URDF
-  wheel_sep     : 0.35   [m]   -- separacion entre ruedas (URDF: 0.175*2)
-  ticks_per_rev : 330          -- JGA25-370 11PPR * relacion caja ~30
-  max_pwm       : 255
+  serial_port        : /dev/ttyUSB0
+  baud_rate          : 57600
+  wheel_radius       : 0.05   [m]   -- del URDF
+  wheel_sep          : 0.35   [m]   -- separacion entre ruedas (URDF: 0.175*2)
+  ticks_per_rev_left : 7985         -- medido: 87836 ticks / 11 vueltas
+  ticks_per_rev_right: 4639         -- medido: 51029 ticks / 11 vueltas
+  max_pwm            : 255
 """
 
 import math
@@ -29,18 +30,20 @@ class ArduinoDriver(Node):
         super().__init__('arduino_driver')
 
         # Parámetros configurables
-        self.declare_parameter('serial_port',   '/dev/ttyUSB0')
-        self.declare_parameter('baud_rate',     57600)
-        self.declare_parameter('wheel_radius',  0.05)
-        self.declare_parameter('wheel_sep',     0.35)
-        self.declare_parameter('ticks_per_rev', 330)
-        self.declare_parameter('max_pwm',       255)
+        self.declare_parameter('serial_port',         '/dev/ttyUSB0')
+        self.declare_parameter('baud_rate',           57600)
+        self.declare_parameter('wheel_radius',        0.05)
+        self.declare_parameter('wheel_sep',           0.35)
+        self.declare_parameter('ticks_per_rev_left',  7985)
+        self.declare_parameter('ticks_per_rev_right', 4639)
+        self.declare_parameter('max_pwm',             255)
 
         port  = self.get_parameter('serial_port').value
         baud  = self.get_parameter('baud_rate').value
         self.r       = self.get_parameter('wheel_radius').value
         self.d       = self.get_parameter('wheel_sep').value
-        self.tpr     = self.get_parameter('ticks_per_rev').value
+        self.tpr_l   = self.get_parameter('ticks_per_rev_left').value
+        self.tpr_r   = self.get_parameter('ticks_per_rev_right').value
         self.max_pwm = self.get_parameter('max_pwm').value
 
         # Estado odometría
@@ -111,8 +114,8 @@ class ArduinoDriver(Node):
             return
 
         # Distancia recorrida por cada rueda
-        dl = (left_ticks  - self.prev_left)  / self.tpr * 2 * math.pi * self.r
-        dr = (right_ticks - self.prev_right) / self.tpr * 2 * math.pi * self.r
+        dl = (left_ticks  - self.prev_left)  / self.tpr_l * 2 * math.pi * self.r
+        dr = (right_ticks - self.prev_right) / self.tpr_r * 2 * math.pi * self.r
         self.prev_left  = left_ticks
         self.prev_right = right_ticks
 
