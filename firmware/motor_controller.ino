@@ -32,7 +32,7 @@ volatile long enc_right = 0;
 
 // ── Timeout: si no llega comando en 500 ms, para motores ─────
 unsigned long last_cmd_ms = 0;
-const unsigned long CMD_TIMEOUT_MS = 500;
+const unsigned long CMD_TIMEOUT_MS = 5000;
 
 // ── Enviar odometría cada 50 ms ──────────────────────────────
 unsigned long last_odom_ms = 0;
@@ -71,6 +71,12 @@ void loop() {
       int r = Serial.parseInt();
       setMotor(l, r);
       last_cmd_ms = millis();
+    } else if (cmd == 'r') {
+      noInterrupts();
+      enc_left  = 0;
+      enc_right = 0;
+      interrupts();
+      Serial.println("e 0 0");
     }
   }
 
