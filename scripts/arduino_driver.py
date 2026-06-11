@@ -36,7 +36,6 @@ class ArduinoDriver(Node):
         self.declare_parameter('wheel_sep',           0.35)
         self.declare_parameter('ticks_per_rev_left',  7985)
         self.declare_parameter('ticks_per_rev_right', 4639)
-        self.declare_parameter('max_pwm',             255)
 
         port  = self.get_parameter('serial_port').value
         baud  = self.get_parameter('baud_rate').value
@@ -44,7 +43,6 @@ class ArduinoDriver(Node):
         self.d       = self.get_parameter('wheel_sep').value
         self.tpr_l   = self.get_parameter('ticks_per_rev_left').value
         self.tpr_r   = self.get_parameter('ticks_per_rev_right').value
-        self.max_pwm = self.get_parameter('max_pwm').value
 
         # Estado odometría
         self.x   = 0.0
@@ -74,16 +72,12 @@ class ArduinoDriver(Node):
         vl = msg.linear.x - msg.angular.z * self.d / 2.0
         vr = msg.linear.x + msg.angular.z * self.d / 2.0
 
-        # Velocidad máxima teórica = max_pwm/255 * v_max_hardware
-        # Usamos normalización simple: escala a PWM
-        v_max = 0.26  # m/s (coincide con nav2_params max_vel_x)
-        l_pwm = int(vl / v_max * self.max_pwm)
-        r_pwm = int(vr / v_max * self.max_pwm)
-        l_pwm = max(-self.max_pwm, min(self.max_pwm, l_pwm))
-        r_pwm = max(-self.max_pwm, min(self.max_pwm, r_pwm))
+        # Convertir m/s → ticks/s para cada rueda por separado
+        l_tps = int(vl / (2 * math.pi * self.r) * self.tpr_l)
+        r_tps = int(vr / (2 * math.pi * self.r) * self.tpr_r)
 
         try:
-            self.ser.write(f'm {l_pwm} {r_pwm}\n'.encode())
+            self.ser.write(f'm {l_tps} {r_tps}\n'.encode())
         except serial.SerialException as e:
             self.get_logger().error(f'Error serial write: {e}')
 

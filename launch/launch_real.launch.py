@@ -47,7 +47,6 @@ def generate_launch_description():
             'wheel_sep':           0.35,
             'ticks_per_rev_left':  7985,
             'ticks_per_rev_right': 4639,
-            'max_pwm':             255,
         }])
 
     # ── Kinect 360 ────────────────────────────────────────────
