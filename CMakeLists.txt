@@ -33,13 +33,14 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  DIRECTORY config description launch worlds scripts
+  DIRECTORY config description launch worlds scripts firmware
   DESTINATION share/${PROJECT_NAME}
 )
 
 install(
   PROGRAMS scripts/waypoint_nav.py
   scripts/waypoint_interactive.py
+  scripts/arduino_driver.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

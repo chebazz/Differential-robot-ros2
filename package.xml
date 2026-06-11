@@ -40,6 +40,9 @@
   <!-- Driver real de la Kinect 360 (solo robot fisico) -->
   <exec_depend>kinect_ros2</exec_depend>
 
+  <!-- Driver serial para Arduino Nano + L298N -->
+  <exec_depend>python3-serial</exec_depend>
+
   <!-- Navegacion por waypoints -->
   <depend>nav2_msgs</depend>
 
