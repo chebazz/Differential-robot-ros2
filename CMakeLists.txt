@@ -39,6 +39,7 @@ install(
 
 install(
   PROGRAMS scripts/waypoint_nav.py
+  scripts/waypoint_interactive.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
