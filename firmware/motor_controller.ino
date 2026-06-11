@@ -1,19 +1,16 @@
 /*
- * motor_controller.ino  —  Control PID de velocidad por rueda
- *
- * Basado en el enfoque de ros_arduino_bridge (joshnewans):
- *   - PID en ticks/frame (no ticks/segundo)
- *   - Ganancias: Kp=20 Kd=12 Ki=0 Ko=50  (Ko es divisor de salida)
- *   - Derivativo usa input previo (no error previo) -> sin derivative kick
- *   - Ki=0 por defecto: solo P+D, estable sin integral windup
- *   - Comando 'p' para ajustar ganancias en tiempo real
+ * motor_controller.ino  —  Feedforward + corrección PD
  *
  * Protocolo serial (57600 baud):
- *   RX: "m <tps_izq> <tps_der>\n"   ticks/s objetivo (enteros, con signo)
- *   RX: "o <pwm_izq> <pwm_der>\n"   PWM directo -255..255 (sin PID)
- *   RX: "r\n"                        reset encoders a 0
- *   RX: "p <Kp> <Kd> <Ki> <Ko>\n"   ajustar ganancias PID
+ *   RX: "m <tps_izq> <tps_der>\n"   ticks/s objetivo (con signo)
+ *   RX: "o <pwm_izq> <pwm_der>\n"   PWM directo -255..255
+ *   RX: "r\n"                        reset encoders
+ *   RX: "p <Kp> <Kd> <Ko>\n"        ajustar ganancias en vivo
  *   TX: "e <ticks_izq> <ticks_der>\n" cada 50 ms
+ *
+ * Feedforward calibrado (sin carga):
+ *   Izquierdo: 8000 ticks/s @ PWM 80  →  100 ticks/s por PWM
+ *   Derecho  : 9278 ticks/s @ PWM 80  →  116 ticks/s por PWM
  *
  * Pines:
  *   Motor izquierdo : ENA=8  IN3=10(PWM)  IN4=6(PWM)
@@ -35,38 +32,28 @@
 #define ENCA_R A4
 #define ENCB_R A5
 
-// ── PID frame ────────────────────────────────────────────────
-#define PID_INTERVAL_MS 50           // 20 Hz
-#define PID_RATE        (1000 / PID_INTERVAL_MS)  // frames/s = 20
+// ── Feedforward: ticks/s por unidad de PWM (calibrado) ───────
+// Con carga (robot en el suelo) puede ser necesario ajustar
+const float FF_LEFT  = 100.0;   // ticks/s por PWM
+const float FF_RIGHT = 116.0;
 
-// Ganancias (ajustables via comando 'p')
-int Kp = 20;
-int Kd = 12;
-int Ki = 0;
-int Ko = 50;
+// ── Ganancias PD (ajustables en vivo con 'p') ─────────────────
+float Kp = 0.008;
+float Kd = 0.003;
+float Ko = 1.0;
 
 // ── Encoders ─────────────────────────────────────────────────
 volatile long enc_left  = 0;
 volatile long enc_right = 0;
 
-// ── Struct PID (igual que ros_arduino_bridge) ─────────────────
-typedef struct {
-  long TargetTicksPerFrame;
-  long Encoder;
-  long PrevEnc;
-  int  PrevInput;
-  int  ITerm;
-  int  output;
-} SetPointInfo;
-
-SetPointInfo leftPID, rightPID;
-
 // ── Estado ───────────────────────────────────────────────────
-bool moving        = false;
-bool pid_enabled   = true;
+float target_l = 0, target_r = 0;
+float prev_err_l = 0, prev_err_r = 0;
+
 unsigned long last_pid_ms = 0;
 unsigned long last_cmd_ms = 0;
-const unsigned long CMD_TIMEOUT_MS = 2000;
+const unsigned long PID_INTERVAL_MS = 50;
+const unsigned long CMD_TIMEOUT_MS  = 2000;
 
 // ─────────────────────────────────────────────────────────────
 void setup() {
@@ -85,48 +72,25 @@ void setup() {
   pinMode(ENCA_R, INPUT_PULLUP);
   pinMode(ENCB_R, INPUT_PULLUP);
   PCICR  |= (1 << PCIE1);
-  PCMSK1 |= (1 << PCINT12); // A4
-
-  resetPID();
-}
-
-// ── Reset PID ─────────────────────────────────────────────────
-void resetPID() {
-  leftPID.TargetTicksPerFrame  = 0;
-  rightPID.TargetTicksPerFrame = 0;
-
-  noInterrupts();
-  leftPID.Encoder  = enc_left;
-  rightPID.Encoder = enc_right;
-  interrupts();
-  leftPID.PrevEnc  = leftPID.Encoder;
-  rightPID.PrevEnc = rightPID.Encoder;
-
-  leftPID.output   = 0; leftPID.PrevInput  = 0; leftPID.ITerm = 0;
-  rightPID.output  = 0; rightPID.PrevInput = 0; rightPID.ITerm = 0;
+  PCMSK1 |= (1 << PCINT12);
 }
 
 // ─────────────────────────────────────────────────────────────
 void loop() {
-  // Leer comandos serial
   if (Serial.available()) {
     char cmd = Serial.read();
 
     if (cmd == 'm') {
-      // Ticks/s → ticks/frame
-      long tps_l = Serial.parseInt();
-      long tps_r = Serial.parseInt();
-      leftPID.TargetTicksPerFrame  = tps_l / PID_RATE;
-      rightPID.TargetTicksPerFrame = tps_r / PID_RATE;
-      pid_enabled = true;
-      moving      = (tps_l != 0 || tps_r != 0);
+      target_l    = Serial.parseFloat();
+      target_r    = Serial.parseFloat();
+      prev_err_l  = 0;
+      prev_err_r  = 0;
       last_cmd_ms = millis();
 
     } else if (cmd == 'o') {
-      // PWM directo (sin PID)
+      target_l = 0; target_r = 0;
       int pl = Serial.parseInt();
       int pr = Serial.parseInt();
-      pid_enabled = false;
       applyMotorL(pl);
       applyMotorR(pr);
       last_cmd_ms = millis();
@@ -135,68 +99,66 @@ void loop() {
       noInterrupts();
       enc_left = 0; enc_right = 0;
       interrupts();
-      resetPID();
+      prev_err_l = 0; prev_err_r = 0;
       Serial.println("e 0 0");
 
     } else if (cmd == 'p') {
-      Kp = Serial.parseInt();
-      Kd = Serial.parseInt();
-      Ki = Serial.parseInt();
-      Ko = Serial.parseInt();
+      Kp = Serial.parseFloat();
+      Kd = Serial.parseFloat();
+      Ko = Serial.parseFloat();
     }
   }
 
-  // Timeout de seguridad
-  if (moving && millis() - last_cmd_ms > CMD_TIMEOUT_MS) {
-    leftPID.TargetTicksPerFrame  = 0;
-    rightPID.TargetTicksPerFrame = 0;
-    moving = false;
+  // Timeout
+  if (millis() - last_cmd_ms > CMD_TIMEOUT_MS) {
+    target_l = 0; target_r = 0;
   }
 
-  // PID a 20 Hz
+  // Loop a 20 Hz
   unsigned long now = millis();
   if (now - last_pid_ms >= PID_INTERVAL_MS) {
+    float dt = (now - last_pid_ms) / 1000.0;
     last_pid_ms = now;
 
     noInterrupts();
-    leftPID.Encoder  = enc_left;
-    rightPID.Encoder = enc_right;
+    long el = enc_left;
+    long er = enc_right;
     interrupts();
 
-    if (!moving) {
-      // En reposo: resetear integrales para no acumular error
-      resetPID();
+    static long prev_el = 0, prev_er = 0;
+    float vel_l = (el - prev_el) / dt;
+    float vel_r = (er - prev_er) / dt;
+    prev_el = el; prev_er = er;
+
+    if (target_l == 0 && target_r == 0) {
       stopMotors();
-    } else if (pid_enabled) {
-      doPID(&leftPID);
-      doPID(&rightPID);
-      applyMotorL(leftPID.output);
-      applyMotorR(rightPID.output);
+      prev_err_l = 0; prev_err_r = 0;
+    } else {
+      int pwm_l = computePWM(target_l, vel_l, prev_err_l, dt, FF_LEFT);
+      int pwm_r = computePWM(target_r, vel_r, prev_err_r, dt, FF_RIGHT);
+      applyMotorL(pwm_l);
+      applyMotorR(pwm_r);
     }
 
     Serial.print("e ");
-    Serial.print(leftPID.Encoder);
+    Serial.print(el);
     Serial.print(" ");
-    Serial.println(rightPID.Encoder);
+    Serial.println(er);
   }
 }
 
-// ── Calculo PID (igual que ros_arduino_bridge) ────────────────
-void doPID(SetPointInfo* p) {
-  long input   = p->Encoder - p->PrevEnc;  // ticks este frame
-  long error   = p->TargetTicksPerFrame - input;
+// ── Feedforward + PD ─────────────────────────────────────────
+int computePWM(float target, float vel, float &prev_err, float dt, float ff) {
+  // Feedforward: PWM aproximado para la velocidad pedida
+  float output = target / ff;
 
-  long output  = (Kp * error - Kd * (input - p->PrevInput) + p->ITerm) / Ko;
-  output      += p->output;                // salida incremental
-  output       = constrain(output, -255, 255);
+  // Corrección PD
+  float err    = target - vel;
+  float deriv  = (err - prev_err) / dt;
+  output      += (Kp * err + Kd * deriv) / Ko;
+  prev_err     = err;
 
-  // Anti-windup: solo acumular integral si no estamos saturados
-  if (output < 255 && output > -255)
-    p->ITerm += Ki * error;
-
-  p->output    = (int)output;
-  p->PrevEnc   = p->Encoder;
-  p->PrevInput = input;
+  return (int)constrain(output, -255, 255);
 }
 
 // ── Aplicar PWM ───────────────────────────────────────────────
