@@ -201,12 +201,6 @@ Visualization Manager:
         Durability Policy: Volatile
         Reliability Policy: Reliable
         Value: /goal_pose
-    - Class: nav2_rviz_plugins/SetNavThroughPosesGoal
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Reliability Policy: Reliable
-        Value: /goal_pose
     - Class: rviz_default_plugins/PublishPoint
       Single click: true
       Topic:
