@@ -40,6 +40,7 @@ class WaypointNavigator(Node):
     def __init__(self):
         super().__init__('waypoint_navigator')
         self._client = ActionClient(self, FollowWaypoints, '/follow_waypoints')
+        self._last_waypoint_logged = -1
 
     def send_waypoints(self, waypoints: list):
         self.get_logger().info('Esperando al servidor /follow_waypoints...')
@@ -67,25 +68,37 @@ class WaypointNavigator(Node):
 
         missed = result_future.result().result.missed_waypoints
         if missed:
-            self.get_logger().warn(f'Waypoints no alcanzados: {list(missed)}')
+            indices = [m.index for m in missed]
+            self.get_logger().warn(f'Waypoints no alcanzados (indices): {indices}')
         else:
             self.get_logger().info('Todos los waypoints alcanzados.')
 
     def _feedback(self, feedback_msg):
+        # Solo loguear cuando cambia el waypoint actual
         idx = feedback_msg.feedback.current_waypoint
-        self.get_logger().info(f'  -> Dirigiendose al waypoint {idx + 1}')
+        if idx != self._last_waypoint_logged:
+            self._last_waypoint_logged = idx
+            self.get_logger().info(f'  -> Navegando al waypoint {idx + 1}')
 
 
 # ---------------------------------------------------------------
 # DEFINE TUS WAYPOINTS AQUI: (x, y, orientacion_en_grados)
 # Las coordenadas son en metros en el frame 'map'.
-# Para obtener coordenadas: activa "Publish Point" en RViz y haz
-# click en el mapa — las coordenadas aparecen en el terminal.
+#
+# Como obtener coordenadas validas:
+#   1. En RViz, activa la herramienta "Publish Point" (barra superior)
+#   2. Haz click sobre el mapa en zonas GRISES (libres, no negras)
+#   3. Corre en otro terminal:
+#        ros2 topic echo /clicked_point --once
+#   4. Usa los valores x e y que aparecen
+#
+# IMPORTANTE: Los waypoints de ejemplo son ficticios — cambialos
+# por coordenadas reales de tu mapa antes de ejecutar.
 # ---------------------------------------------------------------
 WAYPOINTS = [
-    (1.0,  0.0,   0.0),
-    (1.0,  1.5,  90.0),
-    (0.0,  1.5, 180.0),
+    (0.5,  0.0,   0.0),   # Cambia estos valores por los de tu mapa
+    (0.5,  0.5,  90.0),
+    (0.0,  0.5, 180.0),
     (0.0,  0.0, -90.0),
 ]
 
