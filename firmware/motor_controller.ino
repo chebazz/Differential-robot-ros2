@@ -27,9 +27,10 @@
 #define ENCB_R A5
 
 // ── PID ──────────────────────────────────────────────────────
-const float KP = 0.8;
-const float KI = 0.4;
-const float KD = 0.01;
+const float KP = 0.015;
+const float KI = 0.008;
+const float KD = 0.001;
+const int   MIN_PWM = 50;   // PWM minimo para vencer friccion estatica
 
 // ── Encoders (ISR) ───────────────────────────────────────────
 volatile long enc_left  = 0;
@@ -131,17 +132,21 @@ void loop() {
 
 // ── PID ──────────────────────────────────────────────────────
 int pidStep(float target, float measured, float &integral, float &prev_err, float dt) {
-  if (target == 0 && abs(measured) < 10) {
-    integral = 0;
+  if (target == 0) {
+    integral = 0; prev_err = 0;
     return 0;
   }
-  float err  = target - measured;
-  integral  += err * dt;
-  integral   = constrain(integral, -300.0, 300.0); // anti-windup
+  float err   = target - measured;
+  integral   += err * dt;
+  integral    = constrain(integral, -150.0, 150.0);
   float deriv = (err - prev_err) / dt;
-  prev_err = err;
-  float out = KP * err + KI * integral + KD * deriv;
-  return (int)constrain(out, -255, 255);
+  prev_err    = err;
+  float out   = KP * err + KI * integral + KD * deriv;
+  int   pwm   = (int)constrain(out, -255, 255);
+  // Zona muerta: si la salida es muy pequena no mueve el motor, solo zumba
+  if (pwm > 0 && pwm < MIN_PWM)  pwm = MIN_PWM;
+  if (pwm < 0 && pwm > -MIN_PWM) pwm = -MIN_PWM;
+  return pwm;
 }
 
 // ── Aplicar PWM a motores ─────────────────────────────────────
