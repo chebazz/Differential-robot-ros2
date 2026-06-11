@@ -6,8 +6,9 @@ Uso:
   ros2 run my_bot waypoint_interactive.py
 
 1. Corre este script en un terminal
-2. En RViz usa la herramienta "2D Goal Pose" para hacer click en el mapa
-   -> Cada click se agrega a la lista de waypoints
+2. En RViz selecciona el SEGUNDO "2D Goal Pose" (topic /waypoint_pose)
+   en el panel "Tool Properties"
+   -> Cada click se agrega a la lista sin mover el robot
 3. Cuando hayas marcado todos los puntos, presiona ENTER en el terminal
 4. El robot navegara hacia cada punto en orden
 5. Presiona Ctrl+C para cancelar en cualquier momento
@@ -30,14 +31,14 @@ class InteractiveWaypointNavigator(Node):
 
         self._sub = self.create_subscription(
             PoseStamped,
-            '/goal_pose',
+            '/waypoint_pose',
             self._goal_callback,
             10)
 
         self.get_logger().info('===========================================')
         self.get_logger().info('  Navegacion interactiva por waypoints')
         self.get_logger().info('===========================================')
-        self.get_logger().info('En RViz: usa "2D Goal Pose" para agregar puntos')
+        self.get_logger().info('En RViz: usa el 2do "2D Goal Pose" (topic /waypoint_pose)')
         self.get_logger().info('Presiona ENTER en este terminal para navegar')
         self.get_logger().info('Presiona Ctrl+C para salir')
         self.get_logger().info('-------------------------------------------')
