@@ -40,8 +40,8 @@
 #define ENCB_R A5
 
 // ── Feedforward (ticks/s por unidad de PWM) ──────────────────
-const float FF_LEFT  = 7.5;
-const float FF_RIGHT = 7.0;
+const float FF_LEFT  = 5.85;
+const float FF_RIGHT = 5.66;
 
 // ── Ganancias PI (ajustables con comando 'p') ─────────────────
 float Kp = 0.001;   // proporcional
