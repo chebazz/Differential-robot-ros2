@@ -95,9 +95,8 @@ void loop() {
     }
     else if (cmd == 'o') {
       target_l = 0; target_r = 0;
-      int pl = Serial.parseInt();
-      Serial.read();  // consumir espacio separador
-      int pr = Serial.parseInt();
+      int pl = (int)Serial.parseFloat();
+      int pr = (int)Serial.parseFloat();
       applyMotorL(pl);
       applyMotorR(pr);
       last_cmd_ms = millis();
