@@ -83,8 +83,9 @@ void loop() {
     if (cmd == 'm') {
       target_l    = Serial.parseFloat();
       target_r    = Serial.parseFloat();
-      prev_err_l  = 0;
-      prev_err_r  = 0;
+      // Inicializar prev_err = target para evitar derivative kick en frame 1
+      prev_err_l  = target_l;
+      prev_err_r  = target_r;
       last_cmd_ms = millis();
 
     } else if (cmd == 'o') {
