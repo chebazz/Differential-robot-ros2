@@ -40,8 +40,8 @@
 #define ENCB_R A5
 
 // ── Feedforward (ticks/s por unidad de PWM) ──────────────────
-const float FF_LEFT  = 100.0;
-const float FF_RIGHT = 116.0;
+const float FF_LEFT  = 7.5;
+const float FF_RIGHT = 7.0;
 
 // ── Ganancias PI (ajustables con comando 'p') ─────────────────
 float Kp = 0.001;   // proporcional
@@ -95,8 +95,11 @@ void loop() {
     }
     else if (cmd == 'o') {
       target_l = 0; target_r = 0;
-      applyMotorL(Serial.parseInt());
-      applyMotorR(Serial.parseInt());
+      int pl = Serial.parseInt();
+      Serial.read();  // consumir espacio separador
+      int pr = Serial.parseInt();
+      applyMotorL(pl);
+      applyMotorR(pr);
       last_cmd_ms = millis();
     }
     else if (cmd == 'r') {
