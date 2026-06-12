@@ -44,8 +44,8 @@ const float FF_LEFT  = 5.85;
 const float FF_RIGHT = 5.66;
 
 // ── Ganancias PI (ajustables con comando 'p') ─────────────────
-float Kp = 0.001;   // proporcional
-float Ki = 0.0;     // integral (empieza en 0, activar tras probar P solo)
+float Kp = 0.003;   // proporcional
+float Ki = 0.0;     // integral
 
 // ── Encoders ─────────────────────────────────────────────────
 volatile long enc_left  = 0;
