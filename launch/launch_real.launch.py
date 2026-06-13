@@ -7,7 +7,7 @@ Cadena de arranque:
   → kinect_only     (Kinect 360 → /kinect/points + /scan)
   → joystick        (PS4 → /cmd_vel_joy)
   → twist_mux       (/cmd_vel_joy|/cmd_vel_nav → /cmd_vel)
-  → rtabmap         (SLAM 2D+3D)
+  → slam_toolbox    (SLAM 2D con /scan)
   → navigation      (Nav2)
 """
 
@@ -72,10 +72,10 @@ def generate_launch_description():
                     {'use_sim_time': False}],
         remappings=[('cmd_vel_out', '/cmd_vel')])
 
-    # ── RTAB-Map ──────────────────────────────────────────────
-    rtabmap = IncludeLaunchDescription(
+    # ── SLAM Toolbox (2D, solo necesita /scan) ────────────────
+    slam = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(pkg, 'launch', 'rtabmap.launch.py')),
+            os.path.join(pkg, 'launch', 'slam.launch.py')),
         launch_arguments={'use_sim_time': 'false'}.items())
 
     # ── Nav2 ──────────────────────────────────────────────────
@@ -91,6 +91,6 @@ def generate_launch_description():
         kinect,
         joystick,
         twist_mux,
-        rtabmap,
+        slam,
         navigation,
     ])
