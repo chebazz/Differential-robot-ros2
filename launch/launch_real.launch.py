@@ -72,10 +72,10 @@ def generate_launch_description():
                     {'use_sim_time': False}],
         remappings=[('cmd_vel_out', '/cmd_vel')])
 
-    # ── SLAM Toolbox (2D, solo necesita /scan) ────────────────
+    # ── RTAB-Map (SLAM 2D con /scan) ──────────────────────────
     slam = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(pkg, 'launch', 'slam.launch.py')),
+            os.path.join(pkg, 'launch', 'rtabmap.launch.py')),
         launch_arguments={'use_sim_time': 'false'}.items())
 
     # ── Nav2 ──────────────────────────────────────────────────
