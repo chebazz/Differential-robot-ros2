@@ -26,6 +26,7 @@ def generate_launch_description():
             'subscribe_stereo': False,
             'subscribe_scan': False,
             'subscribe_odom_info': False,
+            'subscribe_odom': True,
 
             # --- Frames ---
             'frame_id': 'base_link',
