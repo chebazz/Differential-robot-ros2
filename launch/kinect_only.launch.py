@@ -55,6 +55,13 @@ def generate_launch_description():
                 name="pointcloud_throttle",
                 arguments=["messages", "/kinect/points_filtered", "5.0", "/kinect/points_throttled"],
             ),
+            # Timestamp fixer: republica RGB con timestamp real (kinect_ros2 publica sec=0)
+            RosNode(
+                package="my_bot",
+                executable="kinect_timestamp_fixer.py",
+                name="kinect_timestamp_fixer",
+                output="screen",
+            ),
             # Depth to LaserScan
             RosNode(
                 package="depthimage_to_laserscan",

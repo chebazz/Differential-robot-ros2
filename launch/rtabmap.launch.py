@@ -77,7 +77,7 @@ def generate_launch_description():
             'database_path': '~/.ros/rtabmap.db',
         }],
         remappings=[
-            ('rgb/image',       '/kinect/image_raw'),
+            ('rgb/image',       '/kinect/image_fixed'),
             ('rgb/camera_info', '/kinect/depth/camera_info'),
             ('depth/image',     '/kinect/depth/image_raw'),
             ('odom',            '/odom'),
