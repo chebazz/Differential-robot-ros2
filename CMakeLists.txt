@@ -41,6 +41,7 @@ install(
   PROGRAMS scripts/waypoint_nav.py
   scripts/waypoint_interactive.py
   scripts/arduino_driver.py
+  scripts/kinect_timestamp_fixer.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
