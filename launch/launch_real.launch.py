@@ -14,7 +14,7 @@ Cadena de arranque:
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -49,10 +49,12 @@ def generate_launch_description():
             'ticks_per_rev_right': 4639,
         }])
 
-    # ── Kinect 360 ────────────────────────────────────────────
-    kinect = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(pkg, 'launch', 'kinect_only.launch.py')))
+    # ── Kinect 360 (delay 5s para que el USB esté listo) ─────
+    kinect = TimerAction(
+        period=5.0,
+        actions=[IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(pkg, 'launch', 'kinect_only.launch.py')))])
 
     # ── Joystick PS4 ──────────────────────────────────────────
     joystick = IncludeLaunchDescription(
