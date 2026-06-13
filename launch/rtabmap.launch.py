@@ -28,6 +28,10 @@ def generate_launch_description():
             'subscribe_odom_info': False,
             'subscribe_odom': True,
 
+            # QoS: 1=RELIABLE, 2=BEST_EFFORT (Kinect publica BEST_EFFORT)
+            'qos_image': 2,
+            'qos_camera_info': 2,
+
             # --- Frames ---
             'frame_id': 'base_link',
             'odom_frame_id': 'odom',
