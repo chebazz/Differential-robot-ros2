@@ -20,17 +20,12 @@ def generate_launch_description():
         parameters=[{
             'use_sim_time': use_sim_time,
 
-            # --- Suscripciones RGB+Depth ---
+            # --- Suscripciones ---
             'subscribe_depth': True,
             'subscribe_rgb': True,
             'subscribe_stereo': False,
             'subscribe_scan': False,
             'subscribe_odom_info': False,
-
-            # --- QoS: kinect_ros2 publica con sensor QoS (BEST_EFFORT) ---
-            'qos': 2,
-            'qos_image': 2,
-            'qos_camera_info': 2,
 
             # --- Frames ---
             'frame_id': 'base_link',
@@ -40,7 +35,7 @@ def generate_launch_description():
 
             # --- Sincronizacion aproximada (RGB ~10 Hz, Depth ~28 Hz) ---
             'approx_sync': True,
-            'approx_sync_max_interval': 0.5,
+            'approx_sync_max_interval': 1.0,
 
             # --- Modo 2D ---
             'Reg/Force3DoF': 'true',
@@ -82,9 +77,9 @@ def generate_launch_description():
             'database_path': '~/.ros/rtabmap.db',
         }],
         remappings=[
-            ('rgb/image',       '/kinect/image_relay'),
-            ('rgb/camera_info', '/kinect/depth/camera_info_relay'),
-            ('depth/image',     '/kinect/depth/image_relay'),
+            ('rgb/image',       '/kinect/image_raw'),
+            ('rgb/camera_info', '/kinect/depth/camera_info'),
+            ('depth/image',     '/kinect/depth/image_raw'),
             ('odom',            '/odom'),
             ('map',             '/map'),
         ],

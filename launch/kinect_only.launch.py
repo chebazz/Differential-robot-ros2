@@ -13,28 +13,6 @@ def generate_launch_description():
                 namespace="kinect",
                 output="screen",
             ),
-            # Relay: republica imagenes con QoS RELIABLE para RTAB-Map
-            RosNode(
-                package="topic_tools",
-                executable="relay",
-                name="relay_rgb",
-                arguments=["/kinect/image_raw", "/kinect/image_relay"],
-                parameters=[{"reliability": "reliable"}],
-            ),
-            RosNode(
-                package="topic_tools",
-                executable="relay",
-                name="relay_depth",
-                arguments=["/kinect/depth/image_raw", "/kinect/depth/image_relay"],
-                parameters=[{"reliability": "reliable"}],
-            ),
-            RosNode(
-                package="topic_tools",
-                executable="relay",
-                name="relay_camera_info",
-                arguments=["/kinect/depth/camera_info", "/kinect/depth/camera_info_relay"],
-                parameters=[{"reliability": "reliable"}],
-            ),
             # TF frames
             RosNode(
                 package="tf2_ros",
