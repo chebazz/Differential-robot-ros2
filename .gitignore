@@ -1,2 +1,60 @@
-.vscode/
+# ── Workspace de ROS 2 / colcon ──────────────────────────────
+# (por si el repo se clona o compila fuera de src/)
+build/
+install/
+log/
+COLCON_IGNORE
+AMENT_IGNORE
+
+# ── Python ───────────────────────────────────────────────────
 __pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.venv/
+venv/
+
+# ── C / C++ ──────────────────────────────────────────────────
+*.o
+*.so
+*.a
+*.out
+compile_commands.json
+.cache/
+
+# ── Arduino / PlatformIO ─────────────────────────────────────
+.pio/
+*.hex
+*.elf
+*.bin
+firmware/build/
+
+# ── Datos generados en ejecución ─────────────────────────────
+# Bags de ros2
+rosbag2_*/
+*.db3
+*.mcap
+# Grafos de slam_toolbox y bases de datos de RTAB-Map
+*.posegraph
+*.data
+*.db
+# Logs de ROS
+.ros/
+*.log
+
+# ── Editores e IDEs ──────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+\#*\#
+
+# ── Sistema operativo ────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Credenciales y configuración local ───────────────────────
+.env
+*.local.yaml
